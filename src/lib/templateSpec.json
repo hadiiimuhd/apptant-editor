@@ -1,0 +1,61 @@
+{
+  "id": "a4-poster-v1",
+  "name": "APPTANT Editorial A4",
+  "src": "/templates/a4-poster-v1.png?v=3",
+  "outputFilename": "apptant-poster-a4.png",
+  "dpi": 300,
+  "width": 2480,
+  "height": 3508,
+  "slots": [
+    {
+      "id": "hero-photo",
+      "label": "Hero Photo",
+      "x": 160,
+      "y": 580,
+      "width": 2160,
+      "height": 2220,
+      "borderRadius": 16
+    }
+  ],
+  "fields": {
+    "priceBadge": {
+      "x": 1710,
+      "y": 2480,
+      "width": 560,
+      "height": 264,
+      "borderRadius": 22,
+      "label": "PRICE"
+    },
+    "shopName": {
+      "x": 160,
+      "y": 2958,
+      "width": 1240,
+      "maxFontSize": 60,
+      "minFontSize": 36
+    },
+    "shopTagline": {
+      "x": 162,
+      "y": 3042,
+      "width": 1240,
+      "fontSize": 34
+    },
+    "detailsBox": {
+      "x": 1470,
+      "y": 2936,
+      "width": 850,
+      "height": 256,
+      "paddingX": 42,
+      "locationLabelY": 2968,
+      "locationValueY": 3004,
+      "contactLabelY": 3080,
+      "contactValueY": 3116
+    }
+  },
+  "defaultDetails": {
+    "price": "₹1,299",
+    "shopName": "APPTANT STUDIO",
+    "shopTagline": "Jerseys · Team Kits · Custom Printing",
+    "location": "MG Road, Kozhikode",
+    "contact": "+91 98765 43210 · @apptantsports"
+  }
+}
