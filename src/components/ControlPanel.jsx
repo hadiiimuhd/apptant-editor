@@ -4,11 +4,35 @@ import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from "@/lib/templateConfig";
 import { getLowResWarning } from "@/lib/validation";
 import StatusBanner from "./StatusBanner";
 
+const TEXT_SWATCHES = [
+  "#0f172a",
+  "#ffffff",
+  "#2563eb",
+  "#ea580c",
+  "#dc2626",
+  "#f59e0b",
+  "#059669",
+  "#000000",
+];
+
+const BG_SWATCHES = [
+  { label: "None", value: "" },
+  { label: "White", value: "#ffffff" },
+  { label: "Navy", value: "#0f172a" },
+  { label: "Blue", value: "#2563eb" },
+  { label: "Orange", value: "#ea580c" },
+  { label: "Red", value: "#dc2626" },
+  { label: "Gold", value: "#f59e0b" },
+];
+
 export default function ControlPanel({
   template,
   slot,
   photo,
   details,
+  selectedObject,
+  selectedText,
+  textInputRef,
   mode,
   status,
   isExporting,
@@ -16,6 +40,14 @@ export default function ControlPanel({
   onTriggerUpload,
   onRemovePhoto,
   onDetailChange,
+  onUpdateObject,
+  onMoveObjectLayer,
+  onDuplicateObject,
+  onRemoveObject,
+  onUpdateText,
+  onMoveTextLayer,
+  onDuplicateText,
+  onRemoveText,
   onZoomChange,
   onResetFit,
   onToggleMode,
@@ -28,9 +60,359 @@ export default function ControlPanel({
     : null;
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-4 border-t border-slate-200 bg-white p-5 lg:max-h-[calc(100vh-56px)] lg:w-[372px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-6">
+    <aside className="flex w-full shrink-0 flex-col gap-4 border-t border-slate-200 bg-white p-5 lg:max-h-[calc(100vh-56px)] lg:w-[344px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-5">
       {/* Status feedback banner */}
       {status && <StatusBanner status={status} onDismiss={onDismissStatus} />}
+
+      {/* Contextual controls for selected custom text */}
+      {selectedText && (
+        <>
+          <section className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-white text-xs font-extrabold text-slate-900 ring-1 ring-slate-200">
+                  T
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-xs font-semibold text-slate-900">
+                    Selected Text
+                  </h2>
+                  <p className="text-[10px] font-medium text-blue-600">
+                    Edit content &amp; styling
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onRemoveText(selectedText.id)}
+                className="shrink-0 rounded-md border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 transition hover:bg-red-50 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+
+            {/* Text Content */}
+            <textarea
+              ref={textInputRef}
+              rows={2}
+              value={selectedText.text}
+              onChange={(e) => onUpdateText(selectedText.id, { text: e.target.value })}
+              placeholder="Enter text..."
+              className="w-full resize-y rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+
+            {/* Font Size */}
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-600">Size</span>
+                <span className="tabular-nums text-slate-700">{selectedText.fontSize} px</span>
+              </div>
+              <input
+                type="range"
+                className="zoom-slider"
+                min={28}
+                max={260}
+                step={2}
+                value={selectedText.fontSize}
+                onChange={(e) =>
+                  onUpdateText(selectedText.id, { fontSize: parseInt(e.target.value, 10) })
+                }
+              />
+            </div>
+
+            {/* Weight & Alignment */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
+                {[
+                  { label: "Reg", value: "400" },
+                  { label: "Semi", value: "600" },
+                  { label: "Bold", value: "800" },
+                ].map((w) => (
+                  <button
+                    key={w.value}
+                    type="button"
+                    onClick={() => onUpdateText(selectedText.id, { fontWeight: w.value })}
+                    className={`flex-1 rounded-md py-1 text-[10px] font-semibold transition cursor-pointer ${
+                      (selectedText.fontWeight || "700") === w.value
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex rounded-lg bg-white p-0.5 ring-1 ring-slate-200">
+                {[
+                  { label: "L", value: "left" },
+                  { label: "C", value: "center" },
+                  { label: "R", value: "right" },
+                ].map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    onClick={() => onUpdateText(selectedText.id, { align: a.value })}
+                    className={`flex-1 rounded-md py-1 text-[10px] font-semibold transition cursor-pointer ${
+                      (selectedText.align || "center") === a.value
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Text Color */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-600">Text Color</span>
+                <input
+                  type="color"
+                  aria-label="Custom text color"
+                  value={selectedText.color || "#0f172a"}
+                  onChange={(e) => onUpdateText(selectedText.id, { color: e.target.value })}
+                  className="h-5 w-6 cursor-pointer rounded border border-slate-200 bg-white p-0"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TEXT_SWATCHES.map((hex) => {
+                  const active = (selectedText.color || "").toLowerCase() === hex;
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => onUpdateText(selectedText.id, { color: hex })}
+                      aria-label={`Set text color ${hex}`}
+                      className={`h-6 w-6 rounded-full border transition cursor-pointer ${
+                        active ? "scale-110 border-blue-600 ring-2 ring-blue-500/30" : "border-slate-300"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Background Pill Color */}
+            <div>
+              <span className="mb-1.5 block text-[11px] font-medium text-slate-600">
+                Background Highlight
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {BG_SWATCHES.map((sw) => {
+                  const active = (selectedText.bgColor || "") === sw.value;
+                  return (
+                    <button
+                      key={sw.label}
+                      type="button"
+                      title={sw.label}
+                      onClick={() => onUpdateText(selectedText.id, { bgColor: sw.value })}
+                      className={`h-6 w-6 rounded-full border text-[9px] font-bold transition cursor-pointer ${
+                        active ? "scale-110 border-blue-600 ring-2 ring-blue-500/30" : "border-slate-300"
+                      } ${sw.value === "" ? "bg-white text-slate-400" : ""}`}
+                      style={sw.value ? { backgroundColor: sw.value } : undefined}
+                    >
+                      {sw.value === "" ? "✕" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Rotation & Opacity */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-slate-600">Rotate</span>
+                  <span className="tabular-nums text-slate-700">{selectedText.rotation || 0}°</span>
+                </div>
+                <input
+                  type="range"
+                  className="zoom-slider"
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={selectedText.rotation || 0}
+                  onChange={(e) =>
+                    onUpdateText(selectedText.id, { rotation: parseInt(e.target.value, 10) })
+                  }
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-slate-600">Opacity</span>
+                  <span className="tabular-nums text-slate-700">
+                    {Math.round((selectedText.opacity ?? 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  className="zoom-slider"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={selectedText.opacity ?? 1}
+                  onChange={(e) =>
+                    onUpdateText(selectedText.id, { opacity: parseFloat(e.target.value) })
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Layer & Duplicate */}
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onMoveTextLayer(selectedText.id, "back")}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Send Back
+              </button>
+              <button
+                type="button"
+                onClick={() => onMoveTextLayer(selectedText.id, "front")}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Bring Front
+              </button>
+              <button
+                type="button"
+                onClick={() => onDuplicateText(selectedText.id)}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Duplicate
+              </button>
+            </div>
+          </section>
+          <hr className="border-slate-100" />
+        </>
+      )}
+
+      {/* Contextual controls for selected object / sticker */}
+      {selectedObject && (
+        <>
+          <section className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-white p-0.5 ring-1 ring-slate-200">
+                  <img
+                    src={selectedObject.src}
+                    alt={selectedObject.name}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="truncate text-xs font-semibold text-slate-900">
+                    {selectedObject.name}
+                  </h2>
+                  <p className="text-[10px] font-medium text-blue-600">Selected object</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onRemoveObject(selectedObject.id)}
+                className="shrink-0 rounded-md border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 transition hover:bg-red-50 cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-slate-600">Size</span>
+                  <span className="tabular-nums text-slate-700">{selectedObject.width} px</span>
+                </div>
+                <input
+                  type="range"
+                  className="zoom-slider"
+                  min={120}
+                  max={2200}
+                  step={10}
+                  value={selectedObject.width}
+                  onChange={(e) => {
+                    const nextW = parseInt(e.target.value, 10);
+                    const ratio = selectedObject.aspectRatio || 1;
+                    onUpdateObject(selectedObject.id, {
+                      width: nextW,
+                      height: Math.round(nextW / ratio),
+                    });
+                  }}
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-slate-600">Rotation</span>
+                  <span className="tabular-nums text-slate-700">{selectedObject.rotation || 0}°</span>
+                </div>
+                <input
+                  type="range"
+                  className="zoom-slider"
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={selectedObject.rotation || 0}
+                  onChange={(e) =>
+                    onUpdateObject(selectedObject.id, {
+                      rotation: parseInt(e.target.value, 10),
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-slate-600">Opacity</span>
+                  <span className="tabular-nums text-slate-700">
+                    {Math.round((selectedObject.opacity ?? 1) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  className="zoom-slider"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={selectedObject.opacity ?? 1}
+                  onChange={(e) =>
+                    onUpdateObject(selectedObject.id, {
+                      opacity: parseFloat(e.target.value),
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onMoveObjectLayer(selectedObject.id, "back")}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Send Back
+              </button>
+              <button
+                type="button"
+                onClick={() => onMoveObjectLayer(selectedObject.id, "front")}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Bring Front
+              </button>
+              <button
+                type="button"
+                onClick={() => onDuplicateObject(selectedObject.id)}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Duplicate
+              </button>
+            </div>
+          </section>
+          <hr className="border-slate-100" />
+        </>
+      )}
 
       {/* 1. Jersey Photo Upload */}
       <section className="space-y-3">
@@ -60,7 +442,7 @@ export default function ControlPanel({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
               </svg>
-              Upload Jersey Photo
+              Upload Photo
             </button>
             <p className="mt-2 text-xs text-slate-500">
               JPG, JPEG, or PNG (up to 25 MB). Or drop onto the poster.
@@ -114,16 +496,16 @@ export default function ControlPanel({
 
       <hr className="border-slate-100" />
 
-      {/* 2. Jersey Price */}
+      {/* 2. Price */}
       <section className="space-y-2">
         <label
-          htmlFor="jersey-price"
+          htmlFor="item-price"
           className="block text-xs font-semibold tracking-wider text-slate-500 uppercase"
         >
-          Jersey Price
+          Price
         </label>
         <input
-          id="jersey-price"
+          id="item-price"
           type="text"
           value={details.price}
           onChange={(e) => onDetailChange("price", e.target.value)}

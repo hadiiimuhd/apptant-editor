@@ -1,61 +1,212 @@
 {
-  "id": "a4-poster-v1",
-  "name": "APPTANT Editorial A4",
-  "src": "/templates/a4-poster-v1.png?v=3",
-  "outputFilename": "apptant-poster-a4.png",
-  "dpi": 300,
-  "width": 2480,
-  "height": 3508,
-  "slots": [
+  "templates": [
     {
-      "id": "hero-photo",
-      "label": "Hero Photo",
-      "x": 160,
-      "y": 580,
-      "width": 2160,
-      "height": 2220,
-      "borderRadius": 16
+      "id": "editorial-clean",
+      "name": "Editorial Clean",
+      "category": "General",
+      "description": "Minimal white & navy layout for studios, boutiques, and featured items.",
+      "src": "/templates/editorial-clean.png",
+      "outputFilename": "apptant-editorial-a4.png",
+      "dpi": 300,
+      "width": 2480,
+      "height": 3508,
+      "theme": {
+        "priceBg": "#0f172a",
+        "priceBorder": "rgba(255, 255, 255, 0.92)",
+        "priceLabel": "#60a5fa",
+        "priceText": "#ffffff",
+        "priceShadow": "rgba(15, 23, 42, 0.28)",
+        "shopName": "#0f172a",
+        "shopTagline": "#64748b",
+        "detailLabel": "#2563eb",
+        "detailValue": "#0f172a"
+      },
+      "slots": [
+        {
+          "id": "hero-photo",
+          "label": "Product / Hero Photo",
+          "x": 160,
+          "y": 580,
+          "width": 2160,
+          "height": 2220,
+          "borderRadius": 16
+        }
+      ],
+      "fields": {
+        "priceBadge": {
+          "x": 1710,
+          "y": 2480,
+          "width": 560,
+          "height": 264,
+          "borderRadius": 22,
+          "label": "PRICE"
+        },
+        "shopName": {
+          "x": 160,
+          "y": 2958,
+          "width": 1240,
+          "maxFontSize": 60,
+          "minFontSize": 36
+        },
+        "shopTagline": {
+          "x": 162,
+          "y": 3042,
+          "width": 1240,
+          "fontSize": 34
+        },
+        "detailsBox": {
+          "x": 1470,
+          "y": 2936,
+          "width": 850,
+          "height": 256,
+          "paddingX": 42,
+          "locationLabelY": 2968,
+          "locationValueY": 3004,
+          "contactLabelY": 3080,
+          "contactValueY": 3116
+        }
+      }
+    },
+    {
+      "id": "sports-athletic",
+      "name": "Match Day Kit",
+      "category": "Sports",
+      "description": "Bold dark obsidian & orange theme tailored for jerseys, kits, and sportswear.",
+      "src": "/templates/sports-athletic.png",
+      "outputFilename": "apptant-sports-poster-a4.png",
+      "dpi": 300,
+      "width": 2480,
+      "height": 3508,
+      "theme": {
+        "priceBg": "#ea580c",
+        "priceBorder": "rgba(255, 255, 255, 0.92)",
+        "priceLabel": "rgba(255, 255, 255, 0.88)",
+        "priceText": "#ffffff",
+        "priceShadow": "rgba(0, 0, 0, 0.35)",
+        "shopName": "#ffffff",
+        "shopTagline": "#cbd5e1",
+        "detailLabel": "#fb923c",
+        "detailValue": "#f8fafc"
+      },
+      "slots": [
+        {
+          "id": "hero-photo",
+          "label": "Jersey / Kit Photo",
+          "x": 150,
+          "y": 560,
+          "width": 2180,
+          "height": 2260,
+          "borderRadius": 24
+        }
+      ],
+      "fields": {
+        "priceBadge": {
+          "x": 1700,
+          "y": 2496,
+          "width": 570,
+          "height": 264,
+          "borderRadius": 28,
+          "label": "PRICE"
+        },
+        "shopName": {
+          "x": 150,
+          "y": 2956,
+          "width": 1240,
+          "maxFontSize": 66,
+          "minFontSize": 38
+        },
+        "shopTagline": {
+          "x": 152,
+          "y": 3044,
+          "width": 1240,
+          "fontSize": 34
+        },
+        "detailsBox": {
+          "x": 1450,
+          "y": 2940,
+          "width": 880,
+          "height": 256,
+          "paddingX": 42,
+          "locationLabelY": 2972,
+          "locationValueY": 3008,
+          "contactLabelY": 3082,
+          "contactValueY": 3118
+        }
+      }
+    },
+    {
+      "id": "retail-promo",
+      "name": "Special Offer",
+      "category": "Retail",
+      "description": "High-impact crimson & cream poster built for sales, launches, and store deals.",
+      "src": "/templates/retail-promo.png",
+      "outputFilename": "apptant-promo-poster-a4.png",
+      "dpi": 300,
+      "width": 2480,
+      "height": 3508,
+      "theme": {
+        "priceBg": "#dc2626",
+        "priceBorder": "rgba(255, 255, 255, 0.95)",
+        "priceLabel": "#fecaca",
+        "priceText": "#ffffff",
+        "priceShadow": "rgba(127, 29, 29, 0.30)",
+        "shopName": "#7f1d1d",
+        "shopTagline": "#57534e",
+        "detailLabel": "#dc2626",
+        "detailValue": "#1c1917"
+      },
+      "slots": [
+        {
+          "id": "hero-photo",
+          "label": "Featured Item Photo",
+          "x": 160,
+          "y": 590,
+          "width": 2160,
+          "height": 2200,
+          "borderRadius": 20
+        }
+      ],
+      "fields": {
+        "priceBadge": {
+          "x": 1700,
+          "y": 2472,
+          "width": 570,
+          "height": 264,
+          "borderRadius": 28,
+          "label": "OFFER PRICE"
+        },
+        "shopName": {
+          "x": 160,
+          "y": 2954,
+          "width": 1240,
+          "maxFontSize": 62,
+          "minFontSize": 36
+        },
+        "shopTagline": {
+          "x": 162,
+          "y": 3040,
+          "width": 1240,
+          "fontSize": 34
+        },
+        "detailsBox": {
+          "x": 1460,
+          "y": 2934,
+          "width": 860,
+          "height": 258,
+          "paddingX": 42,
+          "locationLabelY": 2968,
+          "locationValueY": 3004,
+          "contactLabelY": 3080,
+          "contactValueY": 3116
+        }
+      }
     }
   ],
-  "fields": {
-    "priceBadge": {
-      "x": 1710,
-      "y": 2480,
-      "width": 560,
-      "height": 264,
-      "borderRadius": 22,
-      "label": "PRICE"
-    },
-    "shopName": {
-      "x": 160,
-      "y": 2958,
-      "width": 1240,
-      "maxFontSize": 60,
-      "minFontSize": 36
-    },
-    "shopTagline": {
-      "x": 162,
-      "y": 3042,
-      "width": 1240,
-      "fontSize": 34
-    },
-    "detailsBox": {
-      "x": 1470,
-      "y": 2936,
-      "width": 850,
-      "height": 256,
-      "paddingX": 42,
-      "locationLabelY": 2968,
-      "locationValueY": 3004,
-      "contactLabelY": 3080,
-      "contactValueY": 3116
-    }
-  },
   "defaultDetails": {
     "price": "₹1,299",
-    "shopName": "APPTANT STUDIO",
-    "shopTagline": "Jerseys · Team Kits · Custom Printing",
+    "shopName": "APPTANT STORE",
+    "shopTagline": "Quality Products · Available In Store",
     "location": "MG Road, Kozhikode",
-    "contact": "+91 98765 43210 · @apptantsports"
+    "contact": "+91 98765 43210 · @apptantstore"
   }
 }

@@ -12,6 +12,7 @@ function SlotView({
   isSelected,
   isPreview,
   onSelect,
+  onContextMenu,
   onPan,
   onZoomChange,
   onFileDrop,
@@ -137,6 +138,12 @@ function SlotView({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelect(slot.id);
+        onContextMenu?.(e, { type: "photo", id: slot.id });
+      }}
       onClick={() => {
         if (!isPreview && !photo) {
           onSelect(slot.id);
@@ -214,6 +221,19 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
   const fields = template.fields;
   if (!fields || !details) return null;
 
+  const theme = {
+    priceBg: "#0f172a",
+    priceBorder: "rgba(255, 255, 255, 0.92)",
+    priceLabel: "#60a5fa",
+    priceText: "#ffffff",
+    priceShadow: "rgba(15, 23, 42, 0.28)",
+    shopName: "#0f172a",
+    shopTagline: "#64748b",
+    detailLabel: "#2563eb",
+    detailValue: "#0f172a",
+    ...(template.theme || {}),
+  };
+
   const pctX = (val) => `${(val / template.width) * 100}%`;
   const pctY = (val) => `${(val / template.height) * 100}%`;
 
@@ -235,26 +255,28 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
       {/* Price badge */}
       {price && pb && (
         <div
-          className="absolute flex flex-col items-center justify-center bg-slate-900 text-center text-white"
+          className="absolute flex flex-col items-center justify-center text-center"
           style={{
             left: pctX(pb.x),
             top: pctY(pb.y),
             width: pctX(pb.width),
             height: pctY(pb.height),
+            backgroundColor: theme.priceBg,
+            color: theme.priceText,
             borderRadius: `${(pb.borderRadius || 22) * stageScale}px`,
-            border: `${Math.max(1, 5 * stageScale)}px solid rgba(255,255,255,0.92)`,
-            boxShadow: `0 ${12 * stageScale}px ${32 * stageScale}px rgba(15,23,42,0.28)`,
+            border: `${Math.max(1, 5 * stageScale)}px solid ${theme.priceBorder}`,
+            boxShadow: `0 ${12 * stageScale}px ${32 * stageScale}px ${theme.priceShadow}`,
           }}
         >
           <span
-            className="font-bold tracking-widest uppercase text-blue-400 leading-none"
-            style={{ fontSize: `${28 * stageScale}px` }}
+            className="font-bold tracking-widest uppercase leading-none"
+            style={{ fontSize: `${28 * stageScale}px`, color: theme.priceLabel }}
           >
             {pb.label || "PRICE"}
           </span>
           <span
-            className="mt-[4%] max-w-[88%] truncate font-extrabold leading-none text-white"
-            style={{ fontSize: `${priceFontSize * stageScale}px` }}
+            className="mt-[4%] max-w-[88%] truncate font-extrabold leading-none"
+            style={{ fontSize: `${priceFontSize * stageScale}px`, color: theme.priceText }}
           >
             {price}
           </span>
@@ -264,12 +286,13 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
       {/* Shop name */}
       {shopName && sn && (
         <div
-          className="absolute truncate font-extrabold leading-none text-slate-900"
+          className="absolute truncate font-extrabold leading-none"
           style={{
             left: pctX(sn.x),
             top: pctY(sn.y),
             width: pctX(sn.width),
             fontSize: `${(sn.maxFontSize || 60) * stageScale}px`,
+            color: theme.shopName,
           }}
         >
           {shopName}
@@ -279,12 +302,13 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
       {/* Shop tagline */}
       {shopTagline && st && (
         <div
-          className="absolute truncate font-medium leading-none text-slate-500"
+          className="absolute truncate font-medium leading-none"
           style={{
             left: pctX(st.x),
             top: pctY(st.y),
             width: pctX(st.width),
             fontSize: `${(st.fontSize || 34) * stageScale}px`,
+            color: theme.shopTagline,
           }}
         >
           {shopTagline}
@@ -295,23 +319,25 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
       {db && location && (
         <>
           <div
-            className="absolute font-bold uppercase tracking-wider leading-none text-blue-600"
+            className="absolute font-bold uppercase tracking-wider leading-none"
             style={{
               left: pctX(db.x + (db.paddingX || 42)),
               top: pctY(db.locationLabelY),
               width: pctX(db.width - (db.paddingX || 42) * 2),
               fontSize: `${22 * stageScale}px`,
+              color: theme.detailLabel,
             }}
           >
             LOCATION
           </div>
           <div
-            className="absolute truncate font-semibold leading-none text-slate-900"
+            className="absolute truncate font-semibold leading-none"
             style={{
               left: pctX(db.x + (db.paddingX || 42)),
               top: pctY(db.locationValueY),
               width: pctX(db.width - (db.paddingX || 42) * 2),
               fontSize: `${34 * stageScale}px`,
+              color: theme.detailValue,
             }}
           >
             {location}
@@ -322,23 +348,25 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
       {db && contact && (
         <>
           <div
-            className="absolute font-bold uppercase tracking-wider leading-none text-blue-600"
+            className="absolute font-bold uppercase tracking-wider leading-none"
             style={{
               left: pctX(db.x + (db.paddingX || 42)),
               top: pctY(db.contactLabelY),
               width: pctX(db.width - (db.paddingX || 42) * 2),
               fontSize: `${22 * stageScale}px`,
+              color: theme.detailLabel,
             }}
           >
             CONTACT
           </div>
           <div
-            className="absolute truncate font-semibold leading-none text-slate-900"
+            className="absolute truncate font-semibold leading-none"
             style={{
               left: pctX(db.x + (db.paddingX || 42)),
               top: pctY(db.contactValueY),
               width: pctX(db.width - (db.paddingX || 42) * 2),
               fontSize: `${32 * stageScale}px`,
+              color: theme.detailValue,
             }}
           >
             {contact}
@@ -349,13 +377,253 @@ function DynamicDetailsOverlay({ template, details, stageScale }) {
   );
 }
 
+function PlacedObjectItem({
+  obj,
+  template,
+  stageScale,
+  isSelected,
+  isPreview,
+  onSelect,
+  onContextMenu,
+  onUpdate,
+}) {
+  const actionRef = useRef(null);
+
+  const startDrag = (e) => {
+    if (isPreview) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect(obj.id);
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    actionRef.current = {
+      type: "move",
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: obj.x,
+      originY: obj.y,
+    };
+  };
+
+  const startResize = (e) => {
+    if (isPreview) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect(obj.id);
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    actionRef.current = {
+      type: "resize",
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originWidth: obj.width,
+      aspectRatio: obj.aspectRatio || obj.width / obj.height || 1,
+    };
+  };
+
+  const handleMove = (e) => {
+    const act = actionRef.current;
+    if (!act || act.pointerId !== e.pointerId || !stageScale || stageScale <= 0) return;
+
+    const dx = (e.clientX - act.startX) / stageScale;
+    const dy = (e.clientY - act.startY) / stageScale;
+
+    if (act.type === "move") {
+      const nextX = Math.min(template.width, Math.max(0, act.originX + dx));
+      const nextY = Math.min(template.height, Math.max(0, act.originY + dy));
+      onUpdate(obj.id, { x: Math.round(nextX), y: Math.round(nextY) });
+    } else if (act.type === "resize") {
+      const delta = Math.max(dx, dy) * 2;
+      const nextWidth = Math.min(2200, Math.max(120, act.originWidth + delta));
+      const nextHeight = nextWidth / act.aspectRatio;
+      onUpdate(obj.id, { width: Math.round(nextWidth), height: Math.round(nextHeight) });
+    }
+  };
+
+  const endAction = (e) => {
+    const act = actionRef.current;
+    if (!act || (e && act.pointerId !== e.pointerId)) return;
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    actionRef.current = null;
+  };
+
+  const style = {
+    left: `${(obj.x / template.width) * 100}%`,
+    top: `${(obj.y / template.height) * 100}%`,
+    width: `${(obj.width / template.width) * 100}%`,
+    height: `${(obj.height / template.height) * 100}%`,
+    opacity: obj.opacity ?? 1,
+    transform: `translate(-50%, -50%) rotate(${obj.rotation || 0}deg)`,
+  };
+
+  return (
+    <div
+      style={style}
+      onPointerDown={startDrag}
+      onPointerMove={handleMove}
+      onPointerUp={endAction}
+      onPointerCancel={endAction}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isPreview) {
+          onSelect(obj.id);
+          onContextMenu?.(e, { type: "object", id: obj.id });
+        }
+      }}
+      className={[
+        "absolute select-none touch-none",
+        isPreview ? "pointer-events-none" : "pointer-events-auto cursor-move",
+        !isPreview && isSelected ? "ring-2 ring-blue-500 ring-offset-1 ring-offset-transparent" : "",
+        !isPreview && !isSelected ? "hover:ring-1 hover:ring-blue-400/70" : "",
+      ].join(" ")}
+    >
+      <img
+        src={obj.src}
+        alt={obj.name}
+        draggable={false}
+        className="pointer-events-none h-full w-full select-none object-contain"
+      />
+
+      {!isPreview && isSelected && (
+        <div
+          onPointerDown={startResize}
+          onPointerMove={handleMove}
+          onPointerUp={endAction}
+          onPointerCancel={endAction}
+          title="Drag to resize"
+          className="absolute -right-2 -bottom-2 flex h-4 w-4 cursor-nwse-resize items-center justify-center rounded-full border-2 border-white bg-blue-600 shadow-sm"
+        />
+      )}
+    </div>
+  );
+}
+
+function PlacedTextItem({
+  item,
+  template,
+  stageScale,
+  isSelected,
+  isPreview,
+  onSelect,
+  onContextMenu,
+  onUpdate,
+  onDoubleClick,
+}) {
+  const dragRef = useRef(null);
+
+  const startDrag = (e) => {
+    if (isPreview) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    e.preventDefault();
+    onSelect(item.id);
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: item.x,
+      originY: item.y,
+    };
+  };
+
+  const handleMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !stageScale || stageScale <= 0) return;
+    const dx = (e.clientX - drag.startX) / stageScale;
+    const dy = (e.clientY - drag.startY) / stageScale;
+    const nextX = Math.min(template.width, Math.max(0, drag.originX + dx));
+    const nextY = Math.min(template.height, Math.max(0, drag.originY + dy));
+    onUpdate(item.id, { x: Math.round(nextX), y: Math.round(nextY) });
+  };
+
+  const endDrag = (e) => {
+    const drag = dragRef.current;
+    if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragRef.current = null;
+  };
+
+  const fontSize = Math.max(16, item.fontSize || 72);
+  const padX = item.bgColor ? fontSize * 0.42 * stageScale : 0;
+  const padY = item.bgColor ? fontSize * 0.22 * stageScale : 0;
+
+  return (
+    <div
+      onPointerDown={startDrag}
+      onPointerMove={handleMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isPreview) {
+          onSelect(item.id);
+          onContextMenu?.(e, { type: "text", id: item.id });
+        }
+      }}
+      onDoubleClick={(e) => {
+        if (isPreview) return;
+        e.stopPropagation();
+        onSelect(item.id);
+        onDoubleClick?.(item.id);
+      }}
+      style={{
+        left: `${(item.x / template.width) * 100}%`,
+        top: `${(item.y / template.height) * 100}%`,
+        fontSize: `${fontSize * stageScale}px`,
+        lineHeight: 1.18,
+        fontWeight: item.fontWeight || "700",
+        color: item.color || "#0f172a",
+        backgroundColor: item.bgColor || "transparent",
+        textAlign: item.align || "center",
+        padding: item.bgColor ? `${padY}px ${padX}px` : "0",
+        borderRadius: item.bgColor ? `${fontSize * 0.28 * stageScale}px` : "0",
+        opacity: item.opacity ?? 1,
+        transform: `translate(-50%, -50%) rotate(${item.rotation || 0}deg)`,
+        whiteSpace: "pre",
+      }}
+      className={[
+        "absolute select-none touch-none",
+        isPreview ? "pointer-events-none" : "pointer-events-auto cursor-move",
+        !isPreview && isSelected
+          ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-transparent"
+          : "",
+        !isPreview && !isSelected ? "hover:ring-1 hover:ring-blue-400/70" : "",
+      ].join(" ")}
+    >
+      {item.text || " "}
+    </div>
+  );
+}
+
 export default function PosterCanvas({
   template,
   photosBySlot,
   details,
+  placedObjects = [],
+  placedTexts = [],
   selectedSlotId,
+  selectedObjectId,
+  selectedTextId,
   mode,
   onSelectSlot,
+  onSelectObject,
+  onUpdateObject,
+  onSelectText,
+  onUpdateText,
+  onEditTextFocus,
+  onContextMenu,
   onPan,
   onZoomChange,
   onFileDrop,
@@ -384,10 +652,22 @@ export default function PosterCanvas({
   const stageScale = stageWidth > 0 ? stageWidth / template.width : 0.2;
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div
+      className="flex flex-1 flex-col items-center justify-center p-4 sm:p-6 lg:p-8"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onSelectObject?.(null);
+          onSelectText?.(null);
+        }
+      }}
+    >
       <div
         ref={stageRef}
-        className="poster-shadow relative w-full max-w-[560px] overflow-hidden bg-white lg:max-h-[calc(100vh-140px)] lg:max-w-[calc(100vw-440px)] lg:w-auto lg:h-[calc(100vh-140px)]"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onContextMenu?.(e, { type: "canvas" });
+        }}
+        className="poster-shadow relative w-full max-w-[540px] overflow-hidden bg-white lg:max-h-[calc(100vh-140px)] lg:max-w-[calc(100vw-664px)] lg:w-auto lg:h-[calc(100vh-140px)]"
         style={{ aspectRatio: `${template.width} / ${template.height}` }}
       >
         {/* Layer 1: Predefined photo slots */}
@@ -400,7 +680,12 @@ export default function PosterCanvas({
             stageScale={stageScale}
             isSelected={selectedSlotId === slot.id}
             isPreview={isPreview}
-            onSelect={onSelectSlot}
+            onSelect={(id) => {
+              onSelectObject?.(null);
+              onSelectText?.(null);
+              onSelectSlot(id);
+            }}
+            onContextMenu={onContextMenu}
             onPan={onPan}
             onZoomChange={onZoomChange}
             onFileDrop={onFileDrop}
@@ -423,12 +708,63 @@ export default function PosterCanvas({
           details={details}
           stageScale={stageScale}
         />
+
+        {/* Layer 4: Unified z-ordered objects & custom text layers */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {[
+            ...placedObjects.map((obj, idx) => ({
+              kind: "object",
+              z: typeof obj.zIndex === "number" ? obj.zIndex : idx + 1,
+              order: idx,
+              data: obj,
+            })),
+            ...placedTexts.map((item, idx) => ({
+              kind: "text",
+              z: typeof item.zIndex === "number" ? item.zIndex : 1000 + idx + 1,
+              order: 1000 + idx,
+              data: item,
+            })),
+          ]
+            .sort((a, b) => (a.z !== b.z ? a.z - b.z : a.order - b.order))
+            .map((layer) =>
+              layer.kind === "object" ? (
+                <PlacedObjectItem
+                  key={layer.data.id}
+                  obj={layer.data}
+                  template={template}
+                  stageScale={stageScale}
+                  isSelected={selectedObjectId === layer.data.id}
+                  isPreview={isPreview}
+                  onSelect={(id) => onSelectObject?.(id)}
+                  onContextMenu={onContextMenu}
+                  onUpdate={(id, patch) => onUpdateObject?.(id, patch)}
+                />
+              ) : (
+                <PlacedTextItem
+                  key={layer.data.id}
+                  item={layer.data}
+                  template={template}
+                  stageScale={stageScale}
+                  isSelected={selectedTextId === layer.data.id}
+                  isPreview={isPreview}
+                  onSelect={(id) => onSelectText?.(id)}
+                  onContextMenu={onContextMenu}
+                  onUpdate={(id, patch) => onUpdateText?.(id, patch)}
+                  onDoubleClick={onEditTextFocus}
+                />
+              )
+            )}
+        </div>
       </div>
 
       {/* Subtle caption below the A4 sheet */}
       <p className="mt-3 text-center text-xs text-slate-500">
         {isPreview
           ? "Preview mode — showing final composed A4 poster"
+          : selectedTextId
+          ? "Text selected — drag to move, double-click to edit wording"
+          : selectedObjectId
+          ? "Object selected — drag to move, drag corner dot to resize"
           : "Edit mode — drag inside the photo area to reposition, scroll to zoom"}
       </p>
     </div>

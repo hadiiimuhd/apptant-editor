@@ -1,6 +1,9 @@
 import spec from "./templateSpec.json";
 
-export const TEMPLATE = spec;
+export const TEMPLATES = spec.templates;
+export const DEFAULT_TEMPLATE = TEMPLATES[0];
+export const TEMPLATE_CATEGORIES = ["All", ...new Set(TEMPLATES.map((t) => t.category))];
+export const DEFAULT_DETAILS = spec.defaultDetails;
 
 export const MAX_ZOOM = 3;
 export const MIN_ZOOM = 1;

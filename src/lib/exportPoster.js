@@ -3,6 +3,18 @@ import { computeDrawRect, traceRoundedRect } from "./imageTransform";
 const FONT_STACK =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
+const DEFAULT_THEME = {
+  priceBg: "#0f172a",
+  priceBorder: "rgba(255, 255, 255, 0.92)",
+  priceLabel: "#60a5fa",
+  priceText: "#ffffff",
+  priceShadow: "rgba(15, 23, 42, 0.28)",
+  shopName: "#0f172a",
+  shopTagline: "#64748b",
+  detailLabel: "#2563eb",
+  detailValue: "#0f172a",
+};
+
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -57,6 +69,7 @@ function drawPosterDetails(ctx, template, details = {}) {
   const fields = template.fields;
   if (!fields) return;
 
+  const theme = { ...DEFAULT_THEME, ...(template.theme || {}) };
   const price = (details.price || "").trim();
   const shopName = (details.shopName || "").trim();
   const shopTagline = (details.shopTagline || "").trim();
@@ -65,28 +78,27 @@ function drawPosterDetails(ctx, template, details = {}) {
 
   ctx.textBaseline = "top";
 
-  // 1. Price badge overlapping bottom-right of jersey frame
+  // 1. Price badge overlapping bottom-right of photo frame
   if (price && fields.priceBadge) {
     const pb = fields.priceBadge;
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+    ctx.shadowColor = theme.priceShadow;
     ctx.shadowBlur = 32;
     ctx.shadowOffsetY = 12;
-    traceRoundedRect(ctx, pb.x, pb.y, pb.width, pb.height, pb.borderRadius || 24);
-    ctx.fillStyle = "#0f172a";
+    traceRoundedRect(ctx, pb.x, pb.y, pb.width, pb.height, pb.borderRadius || 22);
+    ctx.fillStyle = theme.priceBg;
     ctx.fill();
     ctx.restore();
 
-    // Subtle crisp white outline around price badge
     ctx.save();
     traceRoundedRect(ctx, pb.x, pb.y, pb.width, pb.height, pb.borderRadius || 22);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.strokeStyle = theme.priceBorder;
     ctx.lineWidth = 5;
     ctx.stroke();
     ctx.restore();
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "#60a5fa";
+    ctx.fillStyle = theme.priceLabel;
     ctx.font = `700 28px ${FONT_STACK}`;
     ctx.fillText(pb.label || "PRICE", pb.x + pb.width / 2, pb.y + 42);
 
@@ -96,7 +108,7 @@ function drawPosterDetails(ctx, template, details = {}) {
       minSize: 54,
       maxWidth: pb.width - 56,
     });
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = theme.priceText;
     ctx.font = `800 ${fittedPrice.size}px ${FONT_STACK}`;
     const priceY = pb.y + 88 + (108 - fittedPrice.size) * 0.45;
     ctx.fillText(fittedPrice.text, pb.x + pb.width / 2, priceY);
@@ -108,11 +120,11 @@ function drawPosterDetails(ctx, template, details = {}) {
     const sn = fields.shopName;
     const fitted = fitText(ctx, shopName, {
       weight: 800,
-      maxSize: sn.maxFontSize || 64,
-      minSize: sn.minFontSize || 38,
+      maxSize: sn.maxFontSize || 60,
+      minSize: sn.minFontSize || 36,
       maxWidth: sn.width,
     });
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = theme.shopName;
     ctx.font = `800 ${fitted.size}px ${FONT_STACK}`;
     const nameY = sn.y + ((sn.maxFontSize || 60) - fitted.size) * 0.35;
     ctx.fillText(fitted.text, sn.x, nameY);
@@ -120,19 +132,19 @@ function drawPosterDetails(ctx, template, details = {}) {
 
   if (shopTagline && fields.shopTagline) {
     const st = fields.shopTagline;
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = theme.shopTagline;
     ctx.font = `500 ${st.fontSize || 34}px ${FONT_STACK}`;
     ctx.fillText(truncateText(ctx, shopTagline, st.width), st.x, st.y);
   }
 
-  // 3. Location & Contact (right footer card baked into template PNG)
+  // 3. Location & Contact (right footer card)
   if (fields.detailsBox) {
     const db = fields.detailsBox;
     const tx = db.x + (db.paddingX || 42);
     const maxW = db.width - (db.paddingX || 42) * 2;
 
     if (location) {
-      ctx.fillStyle = "#2563eb";
+      ctx.fillStyle = theme.detailLabel;
       ctx.font = `700 22px ${FONT_STACK}`;
       ctx.fillText("LOCATION", tx, db.locationLabelY);
 
@@ -142,13 +154,13 @@ function drawPosterDetails(ctx, template, details = {}) {
         minSize: 24,
         maxWidth: maxW,
       });
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = theme.detailValue;
       ctx.font = `600 ${fittedLoc.size}px ${FONT_STACK}`;
       ctx.fillText(fittedLoc.text, tx, db.locationValueY);
     }
 
     if (contact) {
-      ctx.fillStyle = "#2563eb";
+      ctx.fillStyle = theme.detailLabel;
       ctx.font = `700 22px ${FONT_STACK}`;
       ctx.fillText("CONTACT", tx, db.contactLabelY);
 
@@ -158,10 +170,93 @@ function drawPosterDetails(ctx, template, details = {}) {
         minSize: 22,
         maxWidth: maxW,
       });
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = theme.detailValue;
       ctx.font = `600 ${fittedContact.size}px ${FONT_STACK}`;
       ctx.fillText(fittedContact.text, tx, db.contactValueY);
     }
+  }
+}
+
+async function drawPlacedObjects(ctx, objects = []) {
+  if (!objects.length) return;
+
+  const loaded = await Promise.all(
+    objects.map(async (obj) => {
+      try {
+        const img = await loadImage(obj.src);
+        return { obj, img };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  for (const entry of loaded) {
+    if (!entry) continue;
+    const { obj, img } = entry;
+    const rad = ((obj.rotation || 0) * Math.PI) / 180;
+    const alpha = Math.min(1, Math.max(0.05, obj.opacity ?? 1));
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(obj.x, obj.y);
+    ctx.rotate(rad);
+    ctx.drawImage(img, -obj.width / 2, -obj.height / 2, obj.width, obj.height);
+    ctx.restore();
+  }
+}
+
+function drawPlacedTexts(ctx, textItems = []) {
+  if (!textItems.length) return;
+
+  for (const item of textItems) {
+    const raw = item.text || "";
+    if (!raw.trim()) continue;
+
+    const lines = raw.split("\n");
+    const fontSize = Math.max(16, item.fontSize || 72);
+    const fontWeight = item.fontWeight || "700";
+    const lineHeight = fontSize * 1.18;
+    const align = item.align || "center";
+    const rad = ((item.rotation || 0) * Math.PI) / 180;
+    const alpha = Math.min(1, Math.max(0.05, item.opacity ?? 1));
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(item.x, item.y);
+    ctx.rotate(rad);
+    ctx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+    ctx.textBaseline = "middle";
+
+    let maxLineW = 0;
+    for (const line of lines) {
+      const w = ctx.measureText(line).width;
+      if (w > maxLineW) maxLineW = w;
+    }
+
+    const totalH = lines.length * lineHeight;
+    const padX = item.bgColor ? fontSize * 0.42 : 0;
+    const padY = item.bgColor ? fontSize * 0.22 : 0;
+
+    if (item.bgColor) {
+      const boxW = maxLineW + padX * 2;
+      const boxH = totalH + padY * 2;
+      traceRoundedRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, Math.min(boxH / 2, fontSize * 0.28));
+      ctx.fillStyle = item.bgColor;
+      ctx.fill();
+    }
+
+    ctx.fillStyle = item.color || "#0f172a";
+    ctx.textAlign = align;
+    const xAnchor =
+      align === "left" ? -maxLineW / 2 : align === "right" ? maxLineW / 2 : 0;
+
+    lines.forEach((line, idx) => {
+      const y = -totalH / 2 + lineHeight * (idx + 0.5);
+      ctx.fillText(line, xAnchor, y);
+    });
+
+    ctx.restore();
   }
 }
 
@@ -169,7 +264,13 @@ function drawPosterDetails(ctx, template, details = {}) {
  * Composes the full-resolution A4 poster (2480 × 3508 px) on an offscreen canvas
  * and triggers a PNG download in the browser.
  */
-export async function exportPosterToPng(template, photosBySlot, details = {}) {
+export async function exportPosterToPng(
+  template,
+  photosBySlot,
+  details = {},
+  objects = [],
+  textItems = []
+) {
   const canvas = document.createElement("canvas");
   canvas.width = template.width;
   canvas.height = template.height;
@@ -182,11 +283,9 @@ export async function exportPosterToPng(template, photosBySlot, details = {}) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
-  // Solid white paper base behind transparent cutout
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, template.width, template.height);
 
-  // Load template PNG overlay in parallel with slot images
   const templatePromise = loadImage(template.src);
   const slotImagePromises = template.slots.map(async (slot) => {
     const photo = photosBySlot[slot.id];
@@ -200,7 +299,6 @@ export async function exportPosterToPng(template, photosBySlot, details = {}) {
     Promise.all(slotImagePromises),
   ]);
 
-  // Draw user photos clipped inside each slot
   for (const entry of loadedSlots) {
     if (!entry) continue;
     const { slot, photo, img } = entry;
@@ -213,11 +311,33 @@ export async function exportPosterToPng(template, photosBySlot, details = {}) {
     ctx.restore();
   }
 
-  // Draw fixed template artwork on top so cutout edges and typography stay razor sharp
   ctx.drawImage(templateImg, 0, 0, template.width, template.height);
 
-  // Draw editable price badge, shop branding, location & contact details on top
   drawPosterDetails(ctx, template, details);
+
+  // Draw objects & custom text layers together in unified z-index order
+  const unifiedLayers = [
+    ...objects.map((obj, idx) => ({
+      kind: "object",
+      z: typeof obj.zIndex === "number" ? obj.zIndex : idx + 1,
+      order: idx,
+      data: obj,
+    })),
+    ...textItems.map((item, idx) => ({
+      kind: "text",
+      z: typeof item.zIndex === "number" ? item.zIndex : 1000 + idx + 1,
+      order: 1000 + idx,
+      data: item,
+    })),
+  ].sort((a, b) => (a.z !== b.z ? a.z - b.z : a.order - b.order));
+
+  for (const layer of unifiedLayers) {
+    if (layer.kind === "object") {
+      await drawPlacedObjects(ctx, [layer.data]);
+    } else {
+      drawPlacedTexts(ctx, [layer.data]);
+    }
+  }
 
   const blob = await canvasToPngBlob(canvas);
   const downloadUrl = URL.createObjectURL(blob);
@@ -225,7 +345,7 @@ export async function exportPosterToPng(template, photosBySlot, details = {}) {
   try {
     const link = document.createElement("a");
     link.href = downloadUrl;
-    link.download = template.outputFilename || "sports-jersey-poster-a4.png";
+    link.download = template.outputFilename || "apptant-poster-a4.png";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
