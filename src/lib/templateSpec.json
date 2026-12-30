@@ -1,82 +1,15 @@
 {
   "templates": [
     {
-      "id": "editorial-clean",
-      "name": "Editorial Clean",
-      "category": "General",
-      "description": "Minimal white & navy layout for studios, boutiques, and featured items.",
-      "src": "/templates/editorial-clean.png",
-      "outputFilename": "apptant-editorial-a4.png",
-      "dpi": 300,
-      "width": 2480,
-      "height": 3508,
-      "theme": {
-        "priceBg": "#0f172a",
-        "priceBorder": "rgba(255, 255, 255, 0.92)",
-        "priceLabel": "#60a5fa",
-        "priceText": "#ffffff",
-        "priceShadow": "rgba(15, 23, 42, 0.28)",
-        "shopName": "#0f172a",
-        "shopTagline": "#64748b",
-        "detailLabel": "#2563eb",
-        "detailValue": "#0f172a"
-      },
-      "slots": [
-        {
-          "id": "hero-photo",
-          "label": "Product / Hero Photo",
-          "x": 160,
-          "y": 580,
-          "width": 2160,
-          "height": 2220,
-          "borderRadius": 16
-        }
-      ],
-      "fields": {
-        "priceBadge": {
-          "x": 1710,
-          "y": 2480,
-          "width": 560,
-          "height": 264,
-          "borderRadius": 22,
-          "label": "PRICE"
-        },
-        "shopName": {
-          "x": 160,
-          "y": 2958,
-          "width": 1240,
-          "maxFontSize": 60,
-          "minFontSize": 36
-        },
-        "shopTagline": {
-          "x": 162,
-          "y": 3042,
-          "width": 1240,
-          "fontSize": 34
-        },
-        "detailsBox": {
-          "x": 1470,
-          "y": 2936,
-          "width": 850,
-          "height": 256,
-          "paddingX": 42,
-          "locationLabelY": 2968,
-          "locationValueY": 3004,
-          "contactLabelY": 3080,
-          "contactValueY": 3116
-        }
-      }
-    },
-    {
-      "id": "sports-athletic",
-      "name": "Match Day Kit",
+      "id": "jersey-straight",
+      "name": "Jersey Flat-Lay",
       "category": "Sports",
-      "description": "Bold dark obsidian & orange theme tailored for jerseys, kits, and sportswear.",
-      "src": "/templates/sports-athletic.png",
-      "outputFilename": "apptant-sports-poster-a4.png",
+      "description": "Straight jersey flat-lay mockup on dark textured fabric with transparent photo cutout.",
+      "src": "/templates/Gemini_Generated_Image_acd94ea6b6331818.png",
+      "outputFilename": "apptant-jersey-flatlay.png",
       "dpi": 300,
-      "width": 2480,
-      "height": 3508,
+      "width": 1728,
+      "height": 2304,
       "theme": {
         "priceBg": "#ea580c",
         "priceBorder": "rgba(255, 255, 255, 0.92)",
@@ -91,115 +24,73 @@
       "slots": [
         {
           "id": "hero-photo",
-          "label": "Jersey / Kit Photo",
-          "x": 150,
-          "y": 560,
-          "width": 2180,
-          "height": 2260,
-          "borderRadius": 24
+          "label": "Jersey Photo",
+          "x": 55,
+          "y": 415,
+          "width": 1618,
+          "height": 1495,
+          "borderRadius": 0
         }
       ],
-      "fields": {
-        "priceBadge": {
-          "x": 1700,
-          "y": 2496,
-          "width": 570,
-          "height": 264,
-          "borderRadius": 28,
-          "label": "PRICE"
-        },
-        "shopName": {
-          "x": 150,
-          "y": 2956,
-          "width": 1240,
-          "maxFontSize": 66,
-          "minFontSize": 38
-        },
-        "shopTagline": {
-          "x": 152,
-          "y": 3044,
-          "width": 1240,
-          "fontSize": 34
-        },
-        "detailsBox": {
-          "x": 1450,
-          "y": 2940,
-          "width": 880,
-          "height": 256,
-          "paddingX": 42,
-          "locationLabelY": 2972,
-          "locationValueY": 3008,
-          "contactLabelY": 3082,
-          "contactValueY": 3118
-        }
-      }
+      "fields": null
     },
     {
-      "id": "retail-promo",
-      "name": "Special Offer",
-      "category": "Retail",
-      "description": "High-impact crimson & cream poster built for sales, launches, and store deals.",
-      "src": "/templates/retail-promo.png",
-      "outputFilename": "apptant-promo-poster-a4.png",
+      "id": "jersey-angled",
+      "name": "Jersey Angled",
+      "category": "Sports",
+      "description": "Angled jersey flat-lay mockup on dark textured fabric with transparent photo cutout.",
+      "src": "/templates/Gemini_Generated_Image_3be8f722d544d49a.png",
+      "outputFilename": "apptant-jersey-angled.png",
       "dpi": 300,
-      "width": 2480,
-      "height": 3508,
+      "width": 1728,
+      "height": 2258,
       "theme": {
-        "priceBg": "#dc2626",
-        "priceBorder": "rgba(255, 255, 255, 0.95)",
-        "priceLabel": "#fecaca",
+        "priceBg": "#ea580c",
+        "priceBorder": "rgba(255, 255, 255, 0.92)",
+        "priceLabel": "rgba(255, 255, 255, 0.88)",
         "priceText": "#ffffff",
-        "priceShadow": "rgba(127, 29, 29, 0.30)",
-        "shopName": "#7f1d1d",
-        "shopTagline": "#57534e",
-        "detailLabel": "#dc2626",
-        "detailValue": "#1c1917"
+        "priceShadow": "rgba(0, 0, 0, 0.35)",
+        "shopName": "#ffffff",
+        "shopTagline": "#cbd5e1",
+        "detailLabel": "#fb923c",
+        "detailValue": "#f8fafc"
       },
       "slots": [
         {
           "id": "hero-photo",
-          "label": "Featured Item Photo",
-          "x": 160,
-          "y": 590,
-          "width": 2160,
-          "height": 2200,
-          "borderRadius": 20
+          "label": "Jersey Photo",
+          "x": 54,
+          "y": 364,
+          "width": 1585,
+          "height": 1565,
+          "borderRadius": 0
         }
       ],
-      "fields": {
-        "priceBadge": {
-          "x": 1700,
-          "y": 2472,
-          "width": 570,
-          "height": 264,
-          "borderRadius": 28,
-          "label": "OFFER PRICE"
-        },
-        "shopName": {
-          "x": 160,
-          "y": 2954,
-          "width": 1240,
-          "maxFontSize": 62,
-          "minFontSize": 36
-        },
-        "shopTagline": {
-          "x": 162,
-          "y": 3040,
-          "width": 1240,
-          "fontSize": 34
-        },
-        "detailsBox": {
-          "x": 1460,
-          "y": 2934,
-          "width": 860,
-          "height": 258,
-          "paddingX": 42,
-          "locationLabelY": 2968,
-          "locationValueY": 3004,
-          "contactLabelY": 3080,
-          "contactValueY": 3116
-        }
-      }
+      "fields": null
+    },
+    {
+      "id": "studio-hanger",
+      "name": "Studio Wall Hanger",
+      "category": "Studio",
+      "description": "Minimal plaster wall hanger studio scene ready for text, objects, and image layers.",
+      "src": "/templates/Gemini_Generated_Image_77fe489d72641afa.png",
+      "outputFilename": "apptant-studio-hanger.png",
+      "dpi": 300,
+      "width": 1728,
+      "height": 2304,
+      "theme": {
+        "priceBg": "#0f172a",
+        "priceBorder": "rgba(255, 255, 255, 0.92)",
+        "priceLabel": "#60a5fa",
+        "priceText": "#ffffff",
+        "priceShadow": "rgba(15, 23, 42, 0.28)",
+        "shopName": "#0f172a",
+        "shopTagline": "#64748b",
+        "detailLabel": "#2563eb",
+        "detailValue": "#0f172a"
+      },
+      "slots": [],
+      "fields": null
     }
   ],
   "defaultDetails": {

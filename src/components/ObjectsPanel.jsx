@@ -1,7 +1,107 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BUILT_IN_OBJECTS, OBJECT_CATEGORIES } from "@/lib/objectsLibrary";
+import {
+  BUILT_IN_OBJECTS,
+  OBJECT_CATEGORIES,
+  getShapeSvgPoints,
+} from "@/lib/objectsLibrary";
+
+export function ShapeGlyph({ obj, className = "h-full w-full" }) {
+  const w = obj.width || 100;
+  const h = obj.height || 100;
+  const fill = obj.noFill ? "none" : obj.fillColor || "#2563eb";
+  const strokeW = Math.max(0, Number(obj.strokeWidth) || 0);
+  const stroke = strokeW > 0 ? obj.strokeColor || "#0f172a" : "none";
+  const half = strokeW / 2;
+
+  if (obj.shapeType === "line") {
+    const lw = Math.max(4, strokeW || 16);
+    return (
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        className={className}
+        overflow="visible"
+      >
+        <line
+          x1={0}
+          y1={h / 2}
+          x2={w}
+          y2={h / 2}
+          stroke={obj.fillColor || obj.strokeColor || "#0f172a"}
+          strokeWidth={lw}
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (obj.shapeType === "circle") {
+    return (
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        className={className}
+      >
+        <ellipse
+          cx={w / 2}
+          cy={h / 2}
+          rx={Math.max(1, w / 2 - half)}
+          ry={Math.max(1, h / 2 - half)}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeW}
+        />
+      </svg>
+    );
+  }
+
+  if (
+    obj.shapeType === "rectangle" ||
+    obj.shapeType === "rounded-rect" ||
+    obj.shapeType === "square"
+  ) {
+    const r = Math.min(obj.cornerRadius || 0, Math.min(w, h) / 2);
+    return (
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        className={className}
+      >
+        <rect
+          x={half}
+          y={half}
+          width={Math.max(1, w - strokeW)}
+          height={Math.max(1, h - strokeW)}
+          rx={r}
+          ry={r}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={strokeW}
+        />
+      </svg>
+    );
+  }
+
+  const pts = getShapeSvgPoints(obj.shapeType, w, h);
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      className={className}
+      overflow="visible"
+    >
+      <polygon
+        points={pts}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={strokeW}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default function ObjectsPanel({
   placedObjects,
@@ -20,7 +120,7 @@ export default function ObjectsPanel({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Upload custom business object CTA */}
+      {/* Upload custom logo / image / sticker CTA */}
       <div className="border-b border-slate-100 p-3.5">
         <button
           type="button"
@@ -31,10 +131,10 @@ export default function ObjectsPanel({
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
           </svg>
-          Upload Your Object
+          Upload Image / Logo
         </button>
         <p className="mt-1.5 text-center text-[10px] leading-tight text-slate-500">
-          Add logo, QR code, sticker, or badge (PNG / JPG)
+          Add shapes below or upload your logo, QR, or sticker
         </p>
       </div>
 
@@ -63,7 +163,7 @@ export default function ObjectsPanel({
         </div>
       </div>
 
-      {/* Built-in objects grid + Layers list */}
+      {/* Shapes & Objects Grid + Active Layers List */}
       <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
         <div className="grid grid-cols-3 gap-2 lg:grid-cols-2">
           {filteredObjects.map((obj) => (
@@ -74,13 +174,22 @@ export default function ObjectsPanel({
               title={`Add ${obj.name} to poster`}
               className="group flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center transition hover:border-blue-400 hover:bg-blue-50/50 hover:shadow-xs cursor-pointer"
             >
-              <div className="flex h-14 w-full items-center justify-center rounded-lg bg-white p-1.5 ring-1 ring-slate-200/70">
-                <img
-                  src={obj.src}
-                  alt={obj.name}
-                  draggable={false}
-                  className="max-h-full max-w-full object-contain transition group-hover:scale-105"
-                />
+              <div className="flex h-14 w-full items-center justify-center rounded-lg bg-white p-2 ring-1 ring-slate-200/70">
+                {obj.kind === "shape" ? (
+                  <div className="flex h-full w-full items-center justify-center transition group-hover:scale-105">
+                    <ShapeGlyph
+                      obj={{ ...obj, width: obj.width / 10, height: obj.height / 10, cornerRadius: (obj.cornerRadius || 0) / 10, strokeWidth: (obj.strokeWidth || 0) / 6 }}
+                      className="max-h-full max-w-full"
+                    />
+                  </div>
+                ) : (
+                  <img
+                    src={obj.src}
+                    alt={obj.name}
+                    draggable={false}
+                    className="max-h-full max-w-full object-contain transition group-hover:scale-105"
+                  />
+                )}
               </div>
               <span className="mt-1.5 w-full truncate text-[11px] font-medium text-slate-700">
                 {obj.name}
@@ -118,12 +227,19 @@ export default function ObjectsPanel({
                       onClick={() => onSelectObject(obj.id)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
                     >
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-slate-100 p-0.5">
-                        <img
-                          src={obj.src}
-                          alt={obj.name}
-                          className="max-h-full max-w-full object-contain"
-                        />
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-slate-100 p-1">
+                        {obj.kind === "shape" ? (
+                          <ShapeGlyph
+                            obj={{ ...obj, width: obj.width / 10, height: obj.height / 10, cornerRadius: (obj.cornerRadius || 0) / 10, strokeWidth: (obj.strokeWidth || 0) / 6 }}
+                            className="max-h-full max-w-full"
+                          />
+                        ) : (
+                          <img
+                            src={obj.src}
+                            alt={obj.name}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        )}
                       </div>
                       <span className="truncate text-xs font-medium text-slate-800">
                         {obj.name}

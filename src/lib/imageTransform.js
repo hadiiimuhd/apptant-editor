@@ -5,12 +5,25 @@ export function clamp(value, min, max) {
 }
 
 export function clampZoom(zoom) {
-  return clamp(Number.isFinite(zoom) ? zoom : MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
+  return clamp(Number.isFinite(zoom) ? zoom : 1, MIN_ZOOM, MAX_ZOOM);
 }
 
 /**
- * Returns the maximum allowed pan offsets (in template pixels) so the image
- * always completely covers the slot with no blank gaps.
+ * Returns the zoom multiplier (relative to cover-fit baseline = 1) where the entire
+ * image fits inside the slot without cropping any edge ("contain" / Fit mode).
+ */
+export function getContainZoom(slot, naturalWidth, naturalHeight) {
+  if (!naturalWidth || !naturalHeight || !slot?.width || !slot?.height) return 1;
+  const coverScale = Math.max(slot.width / naturalWidth, slot.height / naturalHeight);
+  const containScale = Math.min(slot.width / naturalWidth, slot.height / naturalHeight);
+  return clampZoom(containScale / coverScale);
+}
+
+/**
+ * Returns the allowed pan range (in template pixels).
+ * - When the image is larger than the slot, locks edges so no accidental gap appears.
+ * - When the image is smaller than the slot (e.g. Fit / zoomed out), lets you position
+ *   it freely from edge to edge inside the frame without losing it off-screen.
  */
 export function getPanLimits(slot, naturalWidth, naturalHeight, zoom) {
   if (!naturalWidth || !naturalHeight) {
@@ -23,8 +36,8 @@ export function getPanLimits(slot, naturalWidth, naturalHeight, zoom) {
   const renderedHeight = naturalHeight * baseScale * safeZoom;
 
   return {
-    maxX: Math.max(0, (renderedWidth - slot.width) / 2),
-    maxY: Math.max(0, (renderedHeight - slot.height) / 2),
+    maxX: Math.abs(renderedWidth - slot.width) / 2,
+    maxY: Math.abs(renderedHeight - slot.height) / 2,
     renderedWidth,
     renderedHeight,
   };
@@ -62,6 +75,8 @@ export function computeDrawRect(slot, photo) {
     y,
     width: renderedWidth,
     height: renderedHeight,
+    centerX: x + renderedWidth / 2,
+    centerY: y + renderedHeight / 2,
     offsetX: clampedX,
     offsetY: clampedY,
   };

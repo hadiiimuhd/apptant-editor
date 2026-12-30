@@ -1,4 +1,6 @@
 import { computeDrawRect, traceRoundedRect } from "./imageTransform";
+import { getStarPoints } from "./objectsLibrary";
+import { getCanvasFontFamily, loadGoogleFont } from "./fontsLibrary";
 
 const FONT_STACK =
   'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -177,37 +179,138 @@ function drawPosterDetails(ctx, template, details = {}) {
   }
 }
 
+function drawVectorShape(ctx, obj) {
+  const w = obj.width || 100;
+  const h = obj.height || 100;
+  const hw = w / 2;
+  const hh = h / 2;
+  const fill = obj.noFill ? null : obj.fillColor || "#2563eb";
+  const strokeW = Math.max(0, Number(obj.strokeWidth) || 0);
+  const stroke = strokeW > 0 ? obj.strokeColor || "#0f172a" : null;
+  const half = strokeW / 2;
+
+  const rad = ((obj.rotation || 0) * Math.PI) / 180;
+  const alpha = Math.min(1, Math.max(0.05, obj.opacity ?? 1));
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(obj.x, obj.y);
+  ctx.rotate(rad);
+
+  if (obj.shapeType === "line") {
+    ctx.beginPath();
+    ctx.moveTo(-hw, 0);
+    ctx.lineTo(hw, 0);
+    ctx.strokeStyle = obj.fillColor || obj.strokeColor || "#0f172a";
+    ctx.lineWidth = Math.max(4, strokeW || 16);
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  ctx.beginPath();
+  if (obj.shapeType === "circle") {
+    ctx.ellipse(0, 0, Math.max(1, hw - half), Math.max(1, hh - half), 0, 0, Math.PI * 2);
+  } else if (
+    obj.shapeType === "rectangle" ||
+    obj.shapeType === "rounded-rect" ||
+    obj.shapeType === "square"
+  ) {
+    traceRoundedRect(
+      ctx,
+      -hw + half,
+      -hh + half,
+      Math.max(1, w - strokeW),
+      Math.max(1, h - strokeW),
+      Math.min(obj.cornerRadius || 0, Math.min(w, h) / 2)
+    );
+  } else if (obj.shapeType === "triangle") {
+    ctx.moveTo(0, -hh);
+    ctx.lineTo(hw, hh);
+    ctx.lineTo(-hw, hh);
+    ctx.closePath();
+  } else if (obj.shapeType === "diamond") {
+    ctx.moveTo(0, -hh);
+    ctx.lineTo(hw, 0);
+    ctx.lineTo(0, hh);
+    ctx.lineTo(-hw, 0);
+    ctx.closePath();
+  } else if (obj.shapeType === "star") {
+    const pts = getStarPoints(w, h);
+    pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(px - hw, py - hh);
+      else ctx.lineTo(px - hw, py - hh);
+    });
+    ctx.closePath();
+  } else if (obj.shapeType === "arrow") {
+    const yTop = h * 0.28 - hh;
+    const yBot = h * 0.72 - hh;
+    const shaftEnd = w * 0.6 - hw;
+    ctx.moveTo(-hw, yTop);
+    ctx.lineTo(shaftEnd, yTop);
+    ctx.lineTo(shaftEnd, -hh);
+    ctx.lineTo(hw, 0);
+    ctx.lineTo(shaftEnd, hh);
+    ctx.lineTo(shaftEnd, yBot);
+    ctx.lineTo(-hw, yBot);
+    ctx.closePath();
+  }
+
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = strokeW;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 async function drawPlacedObjects(ctx, objects = []) {
   if (!objects.length) return;
 
-  const loaded = await Promise.all(
-    objects.map(async (obj) => {
-      try {
-        const img = await loadImage(obj.src);
-        return { obj, img };
-      } catch {
-        return null;
-      }
-    })
-  );
+  for (const obj of objects) {
+    if (obj.kind === "shape") {
+      drawVectorShape(ctx, obj);
+      continue;
+    }
 
-  for (const entry of loaded) {
-    if (!entry) continue;
-    const { obj, img } = entry;
-    const rad = ((obj.rotation || 0) * Math.PI) / 180;
-    const alpha = Math.min(1, Math.max(0.05, obj.opacity ?? 1));
+    try {
+      const img = await loadImage(obj.src);
+      const rad = ((obj.rotation || 0) * Math.PI) / 180;
+      const alpha = Math.min(1, Math.max(0.05, obj.opacity ?? 1));
 
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(obj.x, obj.y);
-    ctx.rotate(rad);
-    ctx.drawImage(img, -obj.width / 2, -obj.height / 2, obj.width, obj.height);
-    ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(obj.x, obj.y);
+      ctx.rotate(rad);
+      ctx.drawImage(img, -obj.width / 2, -obj.height / 2, obj.width, obj.height);
+      ctx.restore();
+    } catch {
+      // Skip unreadable images safely
+    }
   }
 }
 
-function drawPlacedTexts(ctx, textItems = []) {
+async function drawPlacedTexts(ctx, textItems = []) {
   if (!textItems.length) return;
+
+  // Ensure every selected Google Font is fully loaded before drawing to the 300 DPI canvas
+  await Promise.allSettled(
+    textItems.map((item) => (item.fontFamily ? loadGoogleFont(item.fontFamily) : null))
+  );
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed cleanly if fonts API is unavailable
+    }
+  }
 
   for (const item of textItems) {
     const raw = item.text || "";
@@ -216,6 +319,7 @@ function drawPlacedTexts(ctx, textItems = []) {
     const lines = raw.split("\n");
     const fontSize = Math.max(16, item.fontSize || 72);
     const fontWeight = item.fontWeight || "700";
+    const fontFamily = item.fontFamily ? getCanvasFontFamily(item.fontFamily) : FONT_STACK;
     const lineHeight = fontSize * 1.18;
     const align = item.align || "center";
     const rad = ((item.rotation || 0) * Math.PI) / 180;
@@ -225,7 +329,7 @@ function drawPlacedTexts(ctx, textItems = []) {
     ctx.globalAlpha = alpha;
     ctx.translate(item.x, item.y);
     ctx.rotate(rad);
-    ctx.font = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
+    ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
     ctx.textBaseline = "middle";
 
     let maxLineW = 0;
@@ -303,11 +407,22 @@ export async function exportPosterToPng(
     if (!entry) continue;
     const { slot, photo, img } = entry;
     const rect = computeDrawRect(slot, photo);
+    const rad = ((photo.rotation || 0) * Math.PI) / 180;
+    const flipX = photo.flipX ? -1 : 1;
 
     ctx.save();
     traceRoundedRect(ctx, slot.x, slot.y, slot.width, slot.height, slot.borderRadius || 0);
     ctx.clip();
-    ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height);
+
+    if (photo.bgColor) {
+      ctx.fillStyle = photo.bgColor;
+      ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
+    }
+
+    ctx.translate(rect.centerX, rect.centerY);
+    if (rad !== 0) ctx.rotate(rad);
+    if (flipX !== 1) ctx.scale(flipX, 1);
+    ctx.drawImage(img, -rect.width / 2, -rect.height / 2, rect.width, rect.height);
     ctx.restore();
   }
 
@@ -335,7 +450,7 @@ export async function exportPosterToPng(
     if (layer.kind === "object") {
       await drawPlacedObjects(ctx, [layer.data]);
     } else {
-      drawPlacedTexts(ctx, [layer.data]);
+      await drawPlacedTexts(ctx, [layer.data]);
     }
   }
 

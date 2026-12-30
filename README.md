@@ -12,7 +12,8 @@ A simple, client-side **Next.js (JavaScript) + Tailwind CSS** A4 photo-template 
 - **Photo editing** — Upload JPG/JPEG/PNG (click or drag-and-drop), drag to reposition (edge-clamped), zoom (`100%–300%`) via slider/buttons/scroll wheel, replace/remove, and reset fit.
 - **Editable business fields** — Price badge, Shop Name & Tagline, Location, and Contact Details (automatically styled to match the selected template's theme).
 - **Text sidebar (`Text` tab)** — Add custom text boxes or quick presets (`Headline`, `Subheading`, `Highlight Label`, `Body Text`). Drag anywhere on the poster, edit wording, font size, weight, alignment, color, background pill highlight, rotation, opacity, and layer order.
-- **Undo / Redo** — Header buttons plus `Cmd/Ctrl+Z` (Undo) and `Cmd/Ctrl+Shift+Z` / `Ctrl+Y` (Redo), tracking template switches, photo edits, business details, objects, and text layers (up to 50 coalesced steps).
+- **AI tab & Brand Kit** — Configure each business's displayed AI Brand Prompt, extra rules, theme colors, default store info, and `@handle` tags for uploaded images/objects (saved locally per business to keep tokens minimal). Supports structured Gemini poster edits (`/api/edit-poster`) and on-demand image generation (`/api/generate-image`, optional single `@reference` image).
+- **Undo / Redo** — Header buttons plus `Cmd/Ctrl+Z` (Undo) and `Cmd/Ctrl+Shift+Z` / `Ctrl+Y` (Redo), tracking template switches, photo edits, business details, objects, text layers, and AI edits (up to 50 coalesced steps).
 - **Edit / Preview toggle** and client-side **300 DPI PNG export (`2480 × 3508 px`)**.
 - **Validation & feedback** — Unsupported files, corrupt/oversized files (`25 MB` max), low-resolution print warnings, and empty-slot download guard.
 

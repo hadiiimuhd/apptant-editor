@@ -68,6 +68,10 @@ export function getLowResWarning(slot, naturalWidth, naturalHeight) {
 }
 
 export function validateExportReady(slots, photosBySlot) {
+  if (!slots || slots.length === 0) {
+    return { ready: true, message: null };
+  }
+
   const emptySlots = slots.filter((slot) => !photosBySlot[slot.id]);
 
   if (emptySlots.length > 0) {

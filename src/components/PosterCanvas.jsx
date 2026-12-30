@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { computeDrawRect, clampZoom } from "@/lib/imageTransform";
 import { ZOOM_STEP } from "@/lib/templateConfig";
+import { getCanvasFontFamily, loadGoogleFont } from "@/lib/fontsLibrary";
+import { ShapeGlyph } from "./ObjectsPanel";
 
 function SlotView({
   slot,
@@ -114,16 +116,21 @@ function SlotView({
     width: `${(slot.width / template.width) * 100}%`,
     height: `${(slot.height / template.height) * 100}%`,
     borderRadius: `${(slot.borderRadius || 0) * stageScale}px`,
+    backgroundColor: photo?.bgColor || undefined,
   };
 
   let imgStyle = null;
   if (photo) {
     const rect = computeDrawRect(slot, photo);
+    const rot = photo.rotation || 0;
+    const flip = photo.flipX ? -1 : 1;
     imgStyle = {
       left: `${((rect.x - slot.x) / slot.width) * 100}%`,
       top: `${((rect.y - slot.y) / slot.height) * 100}%`,
       width: `${(rect.width / slot.width) * 100}%`,
       height: `${(rect.height / slot.height) * 100}%`,
+      transform: rot !== 0 || flip !== 1 ? `rotate(${rot}deg) scaleX(${flip})` : undefined,
+      transformOrigin: "center center",
     };
   }
 
@@ -407,7 +414,7 @@ function PlacedObjectItem({
     };
   };
 
-  const startResize = (e) => {
+  const startResize = (handle) => (e) => {
     if (isPreview) return;
     if (e.button !== 0 && e.pointerType === "mouse") return;
     e.stopPropagation();
@@ -417,10 +424,14 @@ function PlacedObjectItem({
     e.currentTarget.setPointerCapture(e.pointerId);
     actionRef.current = {
       type: "resize",
+      handle,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      originX: obj.x,
+      originY: obj.y,
       originWidth: obj.width,
+      originHeight: obj.height,
       aspectRatio: obj.aspectRatio || obj.width / obj.height || 1,
     };
   };
@@ -436,11 +447,52 @@ function PlacedObjectItem({
       const nextX = Math.min(template.width, Math.max(0, act.originX + dx));
       const nextY = Math.min(template.height, Math.max(0, act.originY + dy));
       onUpdate(obj.id, { x: Math.round(nextX), y: Math.round(nextY) });
-    } else if (act.type === "resize") {
-      const delta = Math.max(dx, dy) * 2;
-      const nextWidth = Math.min(2200, Math.max(120, act.originWidth + delta));
-      const nextHeight = nextWidth / act.aspectRatio;
-      onUpdate(obj.id, { width: Math.round(nextWidth), height: Math.round(nextHeight) });
+      return;
+    }
+
+    if (act.type === "resize") {
+      const h = act.handle;
+      const minW = obj.shapeType === "line" ? 60 : 40;
+      const minH = obj.shapeType === "line" ? 12 : 40;
+      let nextW = act.originWidth;
+      let nextH = act.originHeight;
+      let nextX = act.originX;
+      let nextY = act.originY;
+
+      // Adjust edges independently while shifting center by half the delta
+      if (h.includes("e")) {
+        nextW = Math.min(2480, Math.max(minW, act.originWidth + dx));
+        nextX = act.originX + (nextW - act.originWidth) / 2;
+      } else if (h.includes("w")) {
+        nextW = Math.min(2480, Math.max(minW, act.originWidth - dx));
+        nextX = act.originX - (nextW - act.originWidth) / 2;
+      }
+
+      if (h.includes("s")) {
+        nextH = Math.min(3508, Math.max(minH, act.originHeight + dy));
+        nextY = act.originY + (nextH - act.originHeight) / 2;
+      } else if (h.includes("n")) {
+        nextH = Math.min(3508, Math.max(minH, act.originHeight - dy));
+        nextY = act.originY - (nextH - act.originHeight) / 2;
+      }
+
+      // Maintain aspect ratio when corner-dragging a locked object
+      const isCorner = h.length === 2;
+      if (isCorner && obj.lockAspect) {
+        const scale = Math.max(nextW / act.originWidth, nextH / act.originHeight);
+        nextW = Math.min(2480, Math.max(minW, act.originWidth * scale));
+        nextH = Math.min(3508, Math.max(minH, nextW / act.aspectRatio));
+        nextX = act.originX + (h.includes("e") ? 1 : -1) * ((nextW - act.originWidth) / 2);
+        nextY = act.originY + (h.includes("s") ? 1 : -1) * ((nextH - act.originHeight) / 2);
+      }
+
+      onUpdate(obj.id, {
+        x: Math.round(nextX),
+        y: Math.round(nextY),
+        width: Math.round(nextW),
+        height: Math.round(nextH),
+        aspectRatio: obj.lockAspect ? act.aspectRatio : nextW / Math.max(1, nextH),
+      });
     }
   };
 
@@ -484,22 +536,42 @@ function PlacedObjectItem({
         !isPreview && !isSelected ? "hover:ring-1 hover:ring-blue-400/70" : "",
       ].join(" ")}
     >
-      <img
-        src={obj.src}
-        alt={obj.name}
-        draggable={false}
-        className="pointer-events-none h-full w-full select-none object-contain"
-      />
+      {obj.kind === "shape" ? (
+        <div className="pointer-events-none h-full w-full">
+          <ShapeGlyph obj={obj} className="h-full w-full" />
+        </div>
+      ) : (
+        <img
+          src={obj.src}
+          alt={obj.name}
+          draggable={false}
+          className="pointer-events-none h-full w-full select-none object-fill"
+        />
+      )}
 
       {!isPreview && isSelected && (
-        <div
-          onPointerDown={startResize}
-          onPointerMove={handleMove}
-          onPointerUp={endAction}
-          onPointerCancel={endAction}
-          title="Drag to resize"
-          className="absolute -right-2 -bottom-2 flex h-4 w-4 cursor-nwse-resize items-center justify-center rounded-full border-2 border-white bg-blue-600 shadow-sm"
-        />
+        <>
+          {[
+            { id: "nw", cls: "-top-1.5 -left-1.5 cursor-nwse-resize h-3.5 w-3.5 rounded-full" },
+            { id: "ne", cls: "-top-1.5 -right-1.5 cursor-nesw-resize h-3.5 w-3.5 rounded-full" },
+            { id: "sw", cls: "-bottom-1.5 -left-1.5 cursor-nesw-resize h-3.5 w-3.5 rounded-full" },
+            { id: "se", cls: "-bottom-1.5 -right-1.5 cursor-nwse-resize h-3.5 w-3.5 rounded-full" },
+            { id: "n", cls: "-top-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize h-2.5 w-4 rounded-full" },
+            { id: "s", cls: "-bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize h-2.5 w-4 rounded-full" },
+            { id: "w", cls: "top-1/2 -left-1.5 -translate-y-1/2 cursor-ew-resize h-4 w-2.5 rounded-full" },
+            { id: "e", cls: "top-1/2 -right-1.5 -translate-y-1/2 cursor-ew-resize h-4 w-2.5 rounded-full" },
+          ].map((h) => (
+            <div
+              key={h.id}
+              onPointerDown={startResize(h.id)}
+              onPointerMove={handleMove}
+              onPointerUp={endAction}
+              onPointerCancel={endAction}
+              title="Drag to resize"
+              className={`absolute border-2 border-white bg-blue-600 shadow-sm touch-none ${h.cls}`}
+            />
+          ))}
+        </>
       )}
     </div>
   );
@@ -517,6 +589,10 @@ function PlacedTextItem({
   onDoubleClick,
 }) {
   const dragRef = useRef(null);
+
+  useEffect(() => {
+    if (item.fontFamily) loadGoogleFont(item.fontFamily);
+  }, [item.fontFamily]);
 
   const startDrag = (e) => {
     if (isPreview) return;
@@ -582,6 +658,7 @@ function PlacedTextItem({
         left: `${(item.x / template.width) * 100}%`,
         top: `${(item.y / template.height) * 100}%`,
         fontSize: `${fontSize * stageScale}px`,
+        fontFamily: getCanvasFontFamily(item.fontFamily),
         lineHeight: 1.18,
         fontWeight: item.fontWeight || "700",
         color: item.color || "#0f172a",
@@ -607,6 +684,98 @@ function PlacedTextItem({
   );
 }
 
+function PhotoResizeHandles({ slot, template, photo, stageScale, onZoomChange }) {
+  const dragRef = useRef(null);
+  if (!slot || !photo || !stageScale || stageScale <= 0) return null;
+
+  const rect = computeDrawRect(slot, photo);
+  // Clamp displayed handle box gently within poster bounds so handles stay grabbable even at 500% zoom
+  const left = Math.max(8, rect.x);
+  const top = Math.max(8, rect.y);
+  const right = Math.min(template.width - 8, rect.x + rect.width);
+  const bottom = Math.min(template.height - 8, rect.y + rect.height);
+  const boxW = Math.max(24, right - left);
+  const boxH = Math.max(24, bottom - top);
+
+  const startHandleDrag = (corner) => (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+
+    const centerScreenX =
+      e.currentTarget.closest("[data-poster-stage]").getBoundingClientRect().left +
+      rect.centerX * stageScale;
+    const centerScreenY =
+      e.currentTarget.closest("[data-poster-stage]").getBoundingClientRect().top +
+      rect.centerY * stageScale;
+    const startDist = Math.max(
+      12,
+      Math.hypot(e.clientX - centerScreenX, e.clientY - centerScreenY)
+    );
+
+    dragRef.current = {
+      corner,
+      pointerId: e.pointerId,
+      centerScreenX,
+      centerScreenY,
+      startDist,
+      startZoom: photo.zoom || 1,
+    };
+  };
+
+  const handleMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const curDist = Math.max(
+      8,
+      Math.hypot(e.clientX - drag.centerScreenX, e.clientY - drag.centerScreenY)
+    );
+    const nextZoom = clampZoom(drag.startZoom * (curDist / drag.startDist));
+    onZoomChange(slot.id, nextZoom);
+  };
+
+  const endDrag = (e) => {
+    const drag = dragRef.current;
+    if (!drag || (e && drag.pointerId !== e.pointerId)) return;
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragRef.current = null;
+  };
+
+  const handles = [
+    { id: "nw", cls: "-top-1.5 -left-1.5 cursor-nwse-resize" },
+    { id: "ne", cls: "-top-1.5 -right-1.5 cursor-nesw-resize" },
+    { id: "sw", cls: "-bottom-1.5 -left-1.5 cursor-nesw-resize" },
+    { id: "se", cls: "-bottom-1.5 -right-1.5 cursor-nwse-resize" },
+  ];
+
+  return (
+    <div
+      className="pointer-events-none absolute border border-blue-500/75"
+      style={{
+        left: `${(left / template.width) * 100}%`,
+        top: `${(top / template.height) * 100}%`,
+        width: `${(boxW / template.width) * 100}%`,
+        height: `${(boxH / template.height) * 100}%`,
+      }}
+    >
+      {handles.map((h) => (
+        <div
+          key={h.id}
+          onPointerDown={startHandleDrag(h.id)}
+          onPointerMove={handleMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          title="Drag corner to resize photo"
+          className={`pointer-events-auto absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-blue-600 shadow-sm touch-none ${h.cls}`}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function PosterCanvas({
   template,
   photosBySlot,
@@ -628,6 +797,7 @@ export default function PosterCanvas({
   onZoomChange,
   onFileDrop,
   onRequestUpload,
+  onTemplateLoad,
   onTemplateError,
 }) {
   const stageRef = useRef(null);
@@ -663,11 +833,12 @@ export default function PosterCanvas({
     >
       <div
         ref={stageRef}
+        data-poster-stage="true"
         onContextMenu={(e) => {
           e.preventDefault();
           onContextMenu?.(e, { type: "canvas" });
         }}
-        className="poster-shadow relative w-full max-w-[540px] overflow-hidden bg-white lg:max-h-[calc(100vh-140px)] lg:max-w-[calc(100vw-664px)] lg:w-auto lg:h-[calc(100vh-140px)]"
+        className="poster-shadow relative w-full max-w-[540px] overflow-hidden bg-white lg:max-h-[calc(100vh-140px)] lg:max-w-[calc(100vw-686px)] lg:w-auto lg:h-[calc(100vh-140px)]"
         style={{ aspectRatio: `${template.width} / ${template.height}` }}
       >
         {/* Layer 1: Predefined photo slots */}
@@ -698,6 +869,7 @@ export default function PosterCanvas({
           src={template.src}
           alt={template.name}
           draggable={false}
+          onLoad={() => onTemplateLoad?.()}
           onError={() => onTemplateError?.("Could not load the poster template PNG.")}
           className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"
         />
@@ -755,6 +927,16 @@ export default function PosterCanvas({
               )
             )}
         </div>
+        {/* Layer 5: Floating corner resize handles for the active slot photo (Edit mode only) */}
+        {!isPreview && !selectedObjectId && !selectedTextId && selectedSlotId && photosBySlot[selectedSlotId] && (
+          <PhotoResizeHandles
+            slot={template.slots.find((s) => s.id === selectedSlotId)}
+            template={template}
+            photo={photosBySlot[selectedSlotId]}
+            stageScale={stageScale}
+            onZoomChange={onZoomChange}
+          />
+        )}
       </div>
 
       {/* Subtle caption below the A4 sheet */}
@@ -765,7 +947,7 @@ export default function PosterCanvas({
           ? "Text selected — drag to move, double-click to edit wording"
           : selectedObjectId
           ? "Object selected — drag to move, drag corner dot to resize"
-          : "Edit mode — drag inside the photo area to reposition, scroll to zoom"}
+          : "Edit mode — drag photo to move, drag corner dots or scroll to resize"}
       </p>
     </div>
   );

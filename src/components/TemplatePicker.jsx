@@ -2,16 +2,26 @@
 
 import { useMemo, useState } from "react";
 import ObjectsPanel from "./ObjectsPanel";
+import ImagesPanel from "./ImagesPanel";
 import TextPanel from "./TextPanel";
+import AIPanel from "./AIPanel";
 
 export default function TemplatePicker({
   activeTab,
   onChangeTab,
   templates,
   activeTemplateId,
+  activeTemplate,
   onSelectTemplate,
   onUploadCustomTemplate,
   onRemoveCustomTemplate,
+  uploadedImages,
+  hasActiveSlot,
+  activeSlotLabel,
+  onUploadLibraryImages,
+  onUseImageInSlot,
+  onAddImageAsLayer,
+  onRemoveLibraryImage,
   placedObjects,
   selectedObjectId,
   onAddBuiltInObject,
@@ -23,6 +33,14 @@ export default function TemplatePicker({
   onAddText,
   onSelectText,
   onRemoveText,
+  brandProfile,
+  details,
+  photosBySlot,
+  assetCatalog,
+  isAiBusy,
+  onOpenBrandKit,
+  onRunEditPoster,
+  onRunGenerateImage,
 }) {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
@@ -41,13 +59,13 @@ export default function TemplatePicker({
   }, [templates, effectiveCategory]);
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white lg:max-h-[calc(100vh-56px)] lg:w-[272px] lg:border-r lg:border-b-0">
-      {/* Top tab switch: Templates | Objects | Text */}
-      <div className="grid grid-cols-3 gap-1 border-b border-slate-200 p-2">
+    <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white lg:max-h-[calc(100vh-56px)] lg:w-[296px] lg:border-r lg:border-b-0">
+      {/* Top tab switch: Templates | Images | Objects | Text | AI */}
+      <div className="grid grid-cols-5 gap-0.5 border-b border-slate-200 p-1.5">
         <button
           type="button"
           onClick={() => onChangeTab("templates")}
-          className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+          className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition cursor-pointer ${
             activeTab === "templates"
               ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80"
               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -62,8 +80,30 @@ export default function TemplatePicker({
 
         <button
           type="button"
+          onClick={() => onChangeTab("images")}
+          className={`relative inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition cursor-pointer ${
+            activeTab === "images"
+              ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80"
+              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          }`}
+        >
+          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <circle cx="9" cy="9" r="2" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 15l-5-5L5 21" />
+          </svg>
+          Images
+          {uploadedImages.length > 0 && (
+            <span className="absolute top-0.5 right-0.5 rounded-full bg-blue-600 px-1 text-[8px] font-bold leading-tight text-white">
+              {uploadedImages.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
           onClick={() => onChangeTab("objects")}
-          className={`relative inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+          className={`relative inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition cursor-pointer ${
             activeTab === "objects"
               ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80"
               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -75,7 +115,7 @@ export default function TemplatePicker({
           </svg>
           Objects
           {placedObjects.length > 0 && (
-            <span className="absolute top-0.5 right-1.5 rounded-full bg-blue-600 px-1 text-[9px] font-bold leading-tight text-white">
+            <span className="absolute top-0.5 right-0.5 rounded-full bg-blue-600 px-1 text-[8px] font-bold leading-tight text-white">
               {placedObjects.length}
             </span>
           )}
@@ -84,7 +124,7 @@ export default function TemplatePicker({
         <button
           type="button"
           onClick={() => onChangeTab("text")}
-          className={`relative inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+          className={`relative inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition cursor-pointer ${
             activeTab === "text"
               ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80"
               : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -95,14 +135,39 @@ export default function TemplatePicker({
           </span>
           Text
           {placedTexts.length > 0 && (
-            <span className="absolute top-0.5 right-1.5 rounded-full bg-blue-600 px-1 text-[9px] font-bold leading-tight text-white">
+            <span className="absolute top-0.5 right-0.5 rounded-full bg-blue-600 px-1 text-[8px] font-bold leading-tight text-white">
               {placedTexts.length}
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          onClick={() => onChangeTab("ai")}
+          className={`inline-flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-semibold transition cursor-pointer ${
+            activeTab === "ai"
+              ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200/80"
+              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+          }`}
+        >
+          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8L4 8.8h6.1L12 3z" />
+          </svg>
+          AI
+        </button>
       </div>
 
-      {activeTab === "objects" ? (
+      {activeTab === "images" ? (
+        <ImagesPanel
+          uploadedImages={uploadedImages}
+          hasActiveSlot={hasActiveSlot}
+          activeSlotLabel={activeSlotLabel}
+          onUploadImages={onUploadLibraryImages}
+          onUseInSlot={onUseImageInSlot}
+          onAddAsLayer={onAddImageAsLayer}
+          onRemoveFromLibrary={onRemoveLibraryImage}
+        />
+      ) : activeTab === "objects" ? (
         <ObjectsPanel
           placedObjects={placedObjects}
           selectedObjectId={selectedObjectId}
@@ -118,6 +183,21 @@ export default function TemplatePicker({
           onAddText={onAddText}
           onSelectText={onSelectText}
           onRemoveText={onRemoveText}
+        />
+      ) : activeTab === "ai" ? (
+        <AIPanel
+          brandProfile={brandProfile}
+          templates={templates}
+          activeTemplate={activeTemplate}
+          details={details}
+          photosBySlot={photosBySlot}
+          placedObjects={placedObjects}
+          placedTexts={placedTexts}
+          assetCatalog={assetCatalog}
+          isBusy={isAiBusy}
+          onOpenBrandKit={onOpenBrandKit}
+          onRunEditPoster={onRunEditPoster}
+          onRunGenerateImage={onRunGenerateImage}
         />
       ) : (
         <>
@@ -228,7 +308,7 @@ export default function TemplatePicker({
               Add Custom PNG
             </button>
             <p className="mt-1.5 text-center text-[10px] leading-tight text-slate-400">
-              Bring your own A4 PNG overlay
+              Saves to public/templates/ · auto-detects cutouts
             </p>
           </div>
         </>
